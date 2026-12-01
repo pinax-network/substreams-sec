@@ -1,7 +1,7 @@
 # Grafana — metrics & logs for substreams-sec
 
 Observability artifacts for the `db_out` → ClickHouse sink and the SEC tier1
-Substreams endpoint. Import the dashboard, or use the queries below to fetch
+Substreams endpoint. Use the dashboard, or use the queries below to fetch
 metrics and logs directly via the Grafana HTTP API.
 
 - **Ops Grafana:** https://ops.stats.pinax.network
@@ -11,27 +11,32 @@ metrics and logs directly via the Grafana HTTP API.
   (`uid=PEBF3764A8DEEF7CB`); the k8s `Quickwit` (`uid=P0F86FA451D0A474A`) holds
   k8s workloads.
 
-Auth: a Grafana service-account token in `$GRAFANA_TOKEN` (a `glsa_…` token).
-All API calls below send `Authorization: Bearer $GRAFANA_TOKEN`.
+Auth: a **read-only** (Viewer) Grafana service-account token in `$GRAFANA_TOKEN`
+(a `glsa_…` token). All API calls below only read, and send
+`Authorization: Bearer $GRAFANA_TOKEN`.
 
 ## Files
 
 | File | What |
 |------|------|
-| `substreams-sec.json` | Importable dashboard: sink throughput/errors/flush, tier1 head-drift & active requests, and Quickwit log panels. Datasources and `job`/`network` are template variables. |
+| `substreams-sec.json` | Dashboard (uid `substreams-sec`): sink throughput/errors/flush, tier1 head-drift & active requests, and Quickwit log panels. Datasources and `job`/`network` are template variables. |
 
-## Import the dashboard
+## Publish the dashboard
 
-```bash
-# via UI: Dashboards → New → Import → upload grafana/substreams-sec.json
-# via API:
-curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" -H 'Content-Type: application/json' \
-  -d "{\"dashboard\": $(cat grafana/substreams-sec.json), \"overwrite\": true}" \
-  https://ops.stats.pinax.network/api/dashboards/db
-```
+Dashboards on the ops Grafana are provisioned from Git. Do not push this one
+through Grafana's API (`POST /api/dashboards/db`): a pushed dashboard lives only
+in Grafana's database, and no write token is issued for it.
 
-On import, pick the **Metrics source** and **Logs source** datasources, and set
-**Tier1 network** (default `sec`) and **Sink job**.
+It is not published from Git today. To publish it, add `substreams-sec.json` to
+`pinax-network/k8s-monitoring-content` as a ConfigMap labelled
+`grafana_dashboard: "1"`, as that repository's `AGENTS.md` describes. Flux
+delivers it to Grafana.
+
+To try it in a Grafana of your own, import it by hand: Dashboards → New →
+Import → upload `grafana/substreams-sec.json`.
+
+When it loads, pick the **Metrics source** and **Logs source** datasources, and
+set **Tier1 network** (default `sec`) and **Sink job**.
 
 ## Sink metrics
 
